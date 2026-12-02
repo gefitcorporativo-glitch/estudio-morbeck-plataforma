@@ -1,0 +1,20 @@
+/* ===== Identidade Morbeck (Metodologia GeFit): vermelho #FF8A57 · vermelho escuro #B24A17 · vermelho claro #FF8A57 · preto #111 ===== */
+:root{
+  --gf-lime:#FF8A57; --gf-lime-2:#FF8A57; --gf-blue:#111111; --gf-blue-2:#B24A17; --gf-white:#FFFFFF;
+  --orange:#FF8A57; --orange2:#FF8A57; --or:#FF8A57;
+  --blue:#FF8A57;
+}
+/* logo Morbeck */
+img.gf-logo{background:none;border-radius:0;padding:0;object-fit:contain;display:inline-block;vertical-align:middle;width:auto;box-sizing:content-box}
+img.gf-logo.gf-grande{height:44px}
+
+/* ===== Dentro do Hub: o menu lateral, o logo e o "Sair" já são do Hub ===== */
+html.gf-embed img.gf-logo,
+html.gf-embed [onclick*="ogout"],
+html.gf-embed [onclick*="Logout"],
+html.gf-embed .btn-sair{display:none !important}
+
+/* logo nas telas de login e no topo dos módulos (logo redondo: precisa de mais altura que o da GeFit) */
+.topbar-logo-img,.auth-logo-img{background:none;border-radius:0;padding:0;box-sizing:content-box}
+.auth-logo-img{height:96px !important;width:auto !important;margin:0 auto 6px !important}
+.topbar-logo-img{height:38px !important;width:auto !important}
