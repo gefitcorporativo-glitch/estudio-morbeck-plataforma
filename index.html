@@ -247,7 +247,7 @@ tbody tr:hover td{background:var(--s2)}
 .auth-box .gf-foot{padding:16px 0 0}
 .auth-screen.active~.gf-foot,#loginScreen:not([style*="none"])~.gf-foot{display:none}
 .app.show~.gf-foot{margin-left:210px}
-</style><style id="materiais-css">body.role-consultor #tab-materiais{display:block!important}</style><style id="modo-consultor-css">
+</style><style id="materiais-css">body.role-consultor #tab-materiais{display:block!important}</style><style id="como-css">.como-gestor{border-top:1px dashed rgba(255,255,255,.18)}body.role-consultor .como-gestor{display:none!important}body:not(.modo-como) .como-volta{display:none!important}#faixa-como{position:sticky;top:0;z-index:600;background:#FDEDE4;border-bottom:2px solid #EC6428;color:#B24A17;font-size:12.5px;font-weight:700;padding:7px 14px;text-align:center}#faixa-como button{margin-left:10px;background:#EC6428;color:#fff;border:none;border-radius:6px;padding:3px 10px;font-weight:800;cursor:pointer}</style><style id="modo-consultor-css">
 body.role-consultor .tab:not([data-tab="inicio"]):not([data-tab="painel"]):not([data-tab="relatorio"]):not(.cons-only){display:none!important}
 body:not(.role-consultor) .tab[data-tab="inicio"],body:not(.role-consultor) .cons-only{display:none!important}
 .lbl-c{display:none}body.role-consultor .tab[data-tab="painel"] .lbl-n{display:none}body.role-consultor .tab[data-tab="painel"] .lbl-c{display:inline!important}
@@ -448,6 +448,9 @@ header.top .btn-back,header.top .hnav-btn{background:transparent!important;color
     <div class="tab" id="tab-materiais" onclick="window.open('materiais.html','_blank')" title="Fichas e materiais para imprimir">📎 Materiais de apoio ↗</div>
     <div class="tab" data-tab="ferramentas" onclick="switchTab('ferramentas')" style="color:#15803d">🛠 Ferramentas & Scripts</div>
     <div class="tab" data-tab="ajuda" onclick="switchTab('ajuda')" style="color:var(--or-t)">❓ Ajuda</div>
+    <div class="tab como-gestor" id="tab-como-treinador" onclick="acessarComoTreinador()" title="Abre o Planner do Treinador com o seu próprio perfil de treinador: monte um planner do começo ao fim">🏋️ Acessar como treinador(a) ↗</div>
+    <div class="tab como-gestor" id="tab-como-consultor" onclick="acessarComoConsultor()" title="Vê e trabalha no Hub como a consultora vê: Meu dia, Kanban, Vendas e Experiências, com dados reais">💼 Acessar como consultor(a)</div>
+    <div class="tab cons-only como-volta" id="tab-voltar-gestor" onclick="voltarVisaoGestor()" style="color:var(--or-t);font-weight:800">↩ Voltar à visão de gestor</div>
   </div>
 
   <div class="main">
@@ -1740,6 +1743,7 @@ async function iniciarApp(){
   document.getElementById('btn-add-cons-top').style.display='block';document.getElementById('btn-lancar-top').style.display='block';
   document.getElementById('loading-ov').classList.remove('hide');
   aplicarModoConsultor();
+  marcarModoComo();
   await loadAll();
   checkWelcome();
   iniciarApresentacao();
@@ -1769,7 +1773,7 @@ async function loadAll(){
     if(!isAdmin()&&sessao.academia_id){
       Object.keys(db.acs).forEach(id=>{ if(id!==sessao.academia_id) delete db.acs[id]; });
     }
-    cons.forEach(c=>{if(db.acs[c.academia_id])db.acs[c.academia_id].consultoras[c.id]={nome:c.nome,meta:c.meta,meta_tipo:c.meta_tipo||'planos',horas:c.horas||0,funis:c.funis||[],metas:c.metas||null}});
+    cons.forEach(c=>{if(String(c.id).startsWith('como_')&&!(sessao&&sessao.consultora_id===c.id))return;if(db.acs[c.academia_id])db.acs[c.academia_id].consultoras[c.id]={nome:c.nome,meta:c.meta,meta_tipo:c.meta_tipo||'planos',horas:c.horas||0,funis:c.funis||[],metas:c.metas||null}});
     treins.forEach(t=>{if(t.ativo===false){if(db.acs[t.academia_id])(db.acs[t.academia_id].treinInativos=db.acs[t.academia_id].treinInativos||{})[t.id]={nome:t.nome};return}if(db.acs[t.academia_id])db.acs[t.academia_id].treinadores[t.id]={nome:t.nome,grau:t.grau_academico||'',cref:t.cref||'',nivel:t.nivel_carreira||'',hi:t.horario_inicio||'',hf:t.horario_fim||'',tel:t.telefone||''}});
     try{
       const[alR,exR]=await Promise.all([sbGet('morbeck_alunos','select=treinador_id,status').catch(()=>[]),sbGet('morbeck_experiencias','select=treinador_id,status').catch(()=>[])]);
@@ -3161,7 +3165,7 @@ async function toggleAtivoAcademiaToda(acId2,ativar){
 async function carregarUsuariosAcademia(acId2){
   const el=document.getElementById('ac-usuarios');if(!el)return;
   try{
-    const us=await sbGet('morbeck_gestores',`academia_id=eq.${acId2}&role=neq.admin&select=id,nome,email,role,ativo&order=role.asc`);
+    const us=(await sbGet('morbeck_gestores',`academia_id=eq.${acId2}&role=neq.admin&select=id,nome,email,role,ativo&order=role.asc`)).filter(u=>!String(u.id).startsWith('como_'));
     const rot={gestor:'Gestor(a)',consultor:'Consultor(a)',treinador:'Treinador(a)'};
     el.innerHTML=us.length?us.map(u=>`<div style="display:flex;align-items:center;gap:8px;background:var(--s2);border:1px solid var(--bd);border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:12.5px">
       <div style="flex:1;min-width:0"><div style="font-weight:600">${u.nome||'-'} <span style="color:var(--td);font-weight:400">· ${rot[u.role]||u.role}</span></div><div style="color:var(--td);overflow:hidden;text-overflow:ellipsis">${u.email}</div></div>
@@ -5467,6 +5471,54 @@ async function salvarFuncionamento(){
   try{const r=await fetch(`${SB_URL}/rest/v1/morbeck_academias?id=eq.${acId}`,{method:'PATCH',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({funcionamento:f})});if(!r.ok)throw new Error(await r.text());closeM('m-func')}
   catch(e){console.error(e);const er=document.getElementById('func-err');er.textContent='Não foi possível salvar. Confira se o SQL de 14/11 (calendário) já foi rodado.';er.classList.add('show')}
   b.disabled=false;b.textContent='Salvar';
+}
+// ══ ACESSAR COMO TREINADOR(A) / CONSULTOR(A): o gestor demonstra e trabalha em qualquer papel ══
+// Treinador(a): abre o Planner na Área do Treinador. O login do gestor tem um perfil de treinador (tipo "gestor")
+//   na Retenção, criado por SQL, que não entra na equipe, no ranking nem no Lançamento do dia.
+// Consultor(a): usa um login espelho (id "como_cons_<id do gestor>", senha aleatória, ninguém entra por ele) com
+//   uma consultora própria (id "como_<id do gestor>"). Volta à visão de gestor pelo botão ou pela faixa.
+function acessarComoTreinador(){
+  if(typeof isConsultor==='function'&&isConsultor())return;
+  atAbrir(AT_MODULOS.findIndex(m=>m.url.indexOf('sistema_integrado_v3')>=0));
+}
+async function acessarComoConsultor(){
+  if(!sessao||isConsultor())return;
+  if(!sessao.academia_id){toast('Sua conta não tem estúdio vinculado.',true);return}
+  const consId='como_'+sessao.id, loginId='como_cons_'+sessao.id, nome=(sessao.nome||'Gestor')+' (gestor)';
+  try{
+    const c=await sbGet('morbeck_consultoras',`id=eq.${consId}&select=id`);
+    if(!c.length)await sbPost('morbeck_consultoras',{id:consId,academia_id:sessao.academia_id,nome,meta:0,meta_tipo:'planos',horas:0,funis:['leads','rematricula','renovacao','sucesso_cliente'],lista:{},metas:null});
+    const l=await sbGet('morbeck_gestores',`id=eq.${loginId}&select=id,nome,email,academia_id,role,consultora_id,modulos_ativos,ativo`);
+    let login=l[0];
+    if(!login){
+      const sen=Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>b.toString(16).padStart(2,'0')).join('');
+      const email='como-consultor.'+String(sessao.email||sessao.id).toLowerCase();
+      const novo={id:loginId,nome,email,senha_hash:sen,academia_id:sessao.academia_id,role:'consultor',consultora_id:consId,ativo:true,modulos_ativos:['roi21','campanhas','scripts','experiencias']};
+      await sbPost('morbeck_gestores',novo);
+      login=novo;
+    }
+    const pers={id:login.id,nome:login.nome,email:login.email,academia_id:login.academia_id,role:'consultor',consultora_id:login.consultora_id||consId,modulos_ativos:login.modulos_ativos||['roi21','campanhas','scripts','experiencias']};
+    sessionStorage.setItem('gefit_como_backup',JSON.stringify(sessao));
+    sessionStorage.setItem('qg90_sessao_roi',JSON.stringify(pers));
+    location.reload();
+  }catch(e){console.error(e);toast('Não foi possível abrir a visão de consultor(a) agora.',true)}
+}
+function voltarVisaoGestor(){
+  try{
+    const b=sessionStorage.getItem('gefit_como_backup');
+    if(b)sessionStorage.setItem('qg90_sessao_roi',b);
+    sessionStorage.removeItem('gefit_como_backup');sessionStorage.removeItem('qg90_sessao');sessionStorage.removeItem('central_leads_sessao');
+  }catch(e){}
+  location.reload();
+}
+function marcarModoComo(){
+  let b=null;try{b=sessionStorage.getItem('gefit_como_backup')}catch(e){}
+  if(!b||!sessao||!String(sessao.id).startsWith('como_cons_'))return;
+  document.body.classList.add('modo-como');
+  if(document.getElementById('faixa-como'))return;
+  const f=document.createElement('div');f.id='faixa-como';
+  f.innerHTML='💼 Você está acessando como consultor(a). Tudo o que fizer aqui é real e fica no seu nome de consultor(a). <button type="button" onclick="voltarVisaoGestor()">↩ Voltar à visão de gestor</button>';
+  document.body.insertBefore(f,document.body.firstChild);
 }
 let atSb=null,atPendente=null;
 function atClient(){

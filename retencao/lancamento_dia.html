@@ -264,10 +264,10 @@ async function configurar(user){
   if(!g){await sb.auth.signOut();er.textContent='Este login não é de gestor(a).';return}
   const {data:ac}=await sb.from('academias').select('nome').eq('id',g.academia_id).maybeSingle();
   if(window.gfConfereAcademia&&!(await gfConfereAcademia(sb,ac&&ac.nome)))return;
-  const {data:ts,error}=await sb.from('treinadores').select('id,nome,email,ativo').eq('academia_id',g.academia_id).order('nome');
+  const {data:ts,error}=await sb.from('treinadores').select('id,nome,email,ativo,tipo').eq('academia_id',g.academia_id).order('nome');
   await sb.auth.signOut();
   if(error){er.textContent='Não foi possível carregar a equipe.';return}
-  const pessoas=(ts||[]).filter(t=>t.ativo!==false&&t.email).map(t=>({id:t.id,nome:t.nome,email:String(t.email).toLowerCase()}));
+  const pessoas=(ts||[]).filter(t=>t.ativo!==false&&t.email&&t.tipo!=='gestor').map(t=>({id:t.id,nome:t.nome,email:String(t.email).toLowerCase()}));
   localStorage.setItem(KEY_EQUIPE,JSON.stringify({academia:ac?ac.nome:'',academia_id:g.academia_id,em:new Date().toLocaleDateString('pt-BR'),pessoas}));
   fechar('m-senha');telaInicial();
 }
